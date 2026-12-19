@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>مساعد MLBB الذكي</title>
+<style>
+  :root {
+    --bg: #0a0f1e;
+    --surface: #121a30;
+    --surface-2: #192442;
+    --border: rgba(255, 255, 255, 0.08);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --gold: #f5b942;
+    --gold-dim: rgba(245, 185, 66, 0.14);
+    --cyan: #38bdf8;
+    --green: #34d399;
+    --red: #fb7185;
+    --amber: #fbbf24;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body { padding-bottom: 84px; }
+  header {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(10, 15, 30, 0.92);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .logo {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: linear-gradient(135deg, #f5b942, #d97706);
+    color: #0a0f1e; font-weight: 900; font-size: 13px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 14px rgba(245, 185, 66, 0.25);
+  }
+  .brand h1 { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -0.2px; }
+  .brand small { display: block; color: var(--muted); font-size: 11px; }
+  .btn-icon {
+    border: 1px solid var(--border); background: var(--surface);
+    color: var(--gold); border-radius: 10px; padding: 8px 12px;
+    font-size: 13px; font-weight: 700; cursor: pointer;
+    font-family: inherit;
+  }
+  .btn-icon:active { transform: scale(0.96); }
+
+  main { max-width: 760px; margin: 0 auto; padding: 14px 14px 20px; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .search-wrap { position: relative; margin-bottom: 12px; }
+  .search-input {
+    width: 100%; padding: 12px 14px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); color: var(--text);
+    font-size: 15px; font-family: inherit; outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-input:focus { border-color: var(--gold); }
+  .search-input::placeholder { color: var(--muted); }
+
+  .chips {
+    display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px;
+    scrollbar-width: none;
+  }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto; border: 1px solid var(--border);
+    background: var(--surface); color: var(--muted);
+    padding: 7px 14px; border-radius: 999px;
+    font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit;
+  }
+  .chip.active {
+    background: var(--gold-dim); color: var(--gold);
+    border-color: rgba(245, 185, 66, 0.45);
+  }
+
+  .count-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    color: var(--muted); font-size: 12px; margin-bottom: 10px;
+  }
+
+  .hero-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+    gap: 10px;
+  }
+  .hero-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 12px;
+    cursor: pointer; transition: border-color 0.15s, transform 0.12s;
+    text-align: right; color: inherit; font-family: inherit; width: 100%;
+  }
+  .hero-card:hover { border-color: rgba(245, 185, 66, 0.45); }
+  .hero-card:active { transform: scale(0.98); }
+  .hero-ar { font-size: 15px; font-weight: 800; color: var(--text); }
+  .hero-en { font-size: 12px; color: var(--muted); direction: ltr; text-align: right; margin-top: 2px; }
+  .meta-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .badge {
+    font-size: 10px; font-weight: 700; padding: 3px 7px; border-radius: 6px;
+    background: var(--surface-2); color: var(--cyan); direction: ltr;
+  }
+  .badge.diff-Easy { color: var(--green); background: rgba(52, 211, 153, 0.12); }
+  .badge.diff-Medium { color: var(--amber); background: rgba(251, 191, 36, 0.12); }
+  .badge.diff-Hard { color: var(--red); background: rgba(251, 113, 133, 0.12); }
+
+  .panel {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px; margin-bottom: 12px;
+  }
+  .panel h2 { margin: 0 0 10px; font-size: 15px; color: var(--gold); }
+  .panel h3 { margin: 12px 0 8px; font-size: 13px; color: var(--muted); }
+
+  .selected-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .sel-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(251, 113, 133, 0.15); color: #fecdd3;
+    border: 1px solid rgba(251, 113, 133, 0.35);
+    padding: 6px 10px; border-radius: 999px; font-size: 13px; font-weight: 700;
+  }
+  .sel-pill button {
+    background: none; border: none; color: #fecdd3; font-size: 15px;
+    cursor: pointer; padding: 0; line-height: 1;
+  }
+
+  .suggestions {
+    display: flex; flex-direction: column; gap: 4px; margin-top: 6px;
+    max-height: 220px; overflow-y: auto;
+  }
+  .sug-btn {
+    display: flex; justify-content: space-between; align-items: center;
+    background: var(--surface-2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 10px; padding: 9px 12px;
+    cursor: pointer; font-family: inherit; font-size: 14px; text-align: right;
+  }
+  .sug-btn small { color: var(--muted); font-size: 11px; direction: ltr; }
+
+  .rank-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px; border-radius: 10px; background: var(--surface-2);
+    margin-bottom: 8px; border: 1px solid var(--border); cursor: pointer;
+  }
+  .rank-row strong { font-size: 14px; }
+  .rank-row small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+  .score-tag {
+    background: var(--gold-dim); color: var(--gold);
+    padding: 4px 8px; border-radius: 8px; font-size: 12px; font-weight: 800; direction: ltr;
+  }
+
+  .items-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .item-chip {
+    background: var(--surface-2); border: 1px solid var(--border);
+    color: var(--text); padding: 6px 10px; border-radius: 8px;
+    font-size: 12px; direction: ltr; font-weight: 600;
+  }
+  .item-chip.gold { border-color: rgba(245, 185, 66, 0.4); color: var(--gold); background: var(--gold-dim); }
+  .item-chip.danger { border-color: rgba(251, 113, 133, 0.4); color: #fecdd3; background: rgba(251, 113, 133, 0.1); }
+
+  .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .cmp-box {
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 10px;
+  }
+  .cmp-box label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  select.field, input.field {
+    width: 100%; background: var(--surface); color: var(--text);
+    border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+    font-size: 14px; font-family: inherit; outline: none; margin-bottom: 8px;
+  }
+  select.field:focus, input.field:focus { border-color: var(--gold); }
+
+  .btn-primary {
+    width: 100%; border: none; border-radius: 12px; padding: 12px;
+    background: linear-gradient(135deg, #f5b942, #d97706);
+    color: #0a0f1e; font-size: 15px; font-weight: 800; cursor: pointer; font-family: inherit;
+  }
+  .btn-secondary {
+    width: 100%; border: 1px solid var(--border); border-radius: 12px; padding: 10px;
+    background: var(--surface-2); color: var(--text); font-size: 13px;
+    font-weight: 700; cursor: pointer; font-family: inherit; margin-top: 8px;
+  }
+  .btn-danger {
+    border: 1px solid rgba(251, 113, 133, 0.4); background: rgba(251, 113, 133, 0.12);
+    color: var(--red); border-radius: 10px; padding: 9px 14px;
+    font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit;
+  }
+
+  nav.bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+    background: rgba(12, 18, 36, 0.96); backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+    display: grid; grid-template-columns: repeat(5, 1fr);
+    padding: 6px 4px env(safe-area-inset-bottom, 6px);
+  }
+  .nav-btn {
+    background: none; border: none; color: var(--muted);
+    padding: 6px 2px; cursor: pointer; font-family: inherit;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    font-size: 11px; font-weight: 700;
+  }
+  .nav-btn span.ico { font-size: 18px; line-height: 1; }
+  .nav-btn.active { color: var(--gold); }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 50;
+    background: rgba(2, 6, 23, 0.78); backdrop-filter: blur(4px);
+    display: none; align-items: flex-end; justify-content: center;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--surface); border-top: 1px solid var(--border);
+    border-radius: 20px 20px 0 0; width: 100%; max-width: 760px;
+    max-height: 88vh; overflow-y: auto; padding: 18px 16px 26px;
+  }
+  @media (min-width: 640px) {
+    .modal-backdrop { align-items: center; padding: 16px; }
+    .modal { border-radius: 20px; border: 1px solid var(--border); }
+  }
+  .modal-head {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+    margin-bottom: 12px;
+  }
+  .modal-head h2 { margin: 0; font-size: 20px; }
+  .close-btn {
+    background: var(--surface-2); border: 1px solid var(--border);
+    color: var(--text); width: 34px; height: 34px; border-radius: 10px;
+    font-size: 18px; cursor: pointer;
+  }
+  .toast {
+    position: fixed; top: 70px; left: 50%; transform: translateX(-50%);
+    background: #10b981; color: #052e16; font-weight: 800; font-size: 13px;
+    padding: 9px 16px; border-radius: 999px; z-index: 80;
+    display: none; box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  }
+  .toast.show { display: block; }
+  .empty { color: var(--muted); text-align: center; padding: 20px; font-size: 13px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo">MLBB</div>
+    <div>
+      <h1>مساعد MLBB الذكي</h1>
+      <small id="headerCount">133 بطل — جاهز بدون إنترنت</small>
+    </div>
+  </div>
+  <button class="btn-icon" id="randomBtn" type="button">عشوائي</button>
+</header>
+
+<div class="toast" id="toast"></div>
+
+<main>
+  <!-- 1. الأبطال -->
+  <section class="view active" id="view-heroes">
+    <div class="search-wrap">
+      <input class="search-input" id="heroSearch" type="text" placeholder="ابحث بالعربي أو الإنجليزي (مثال: أرجوس أو Argus)..." autocomplete="off">
+    </div>
+    <div class="chips" id="roleChips"></div>
+    <div class="count-bar">
+      <span id="filteredCount">133 بطل</span>
+      <span>اضغط على أي بطل لعرض البناء والكاونتر</span>
+    </div>
+    <div class="hero-grid" id="heroGrid"></div>
+  </section>
+
+  <!-- 2. كاونتر -->
+  <section class="view" id="view-counter">
+    <div class="panel">
+      <h2>اقتراح كاونتر ضد بطل الخصم</h2>
+      <input class="search-input" id="counterSearch" type="text" placeholder="اكتب اسم بطل الخصم (مثال: فاني أو Guinevere)..." autocomplete="off">
+      <div class="suggestions" id="counterSuggestions"></div>
+    </div>
+    <div id="counterResult"></div>
+  </section>
+
+  <!-- 3. مساعد الدرافت -->
+  <section class="view" id="view-draft">
+    <div class="panel">
+      <h2>مساعد الدرافت (حتى 5 أبطال خصم)</h2>
+      <div class="selected-list" id="draftSelected"></div>
+      <input class="search-input" id="draftSearch" type="text" placeholder="أضف بطلاً من الخصم..." autocomplete="off">
+      <div class="suggestions" id="draftSuggestions"></div>
+      <button class="btn-secondary" id="draftClearBtn" type="button">مسح تشكيلة الخصم</button>
+    </div>
+    <div id="draftResult"></div>
+  </section>
+
+  <!-- 4. مقارنة -->
+  <section class="view" id="view-compare">
+    <div class="panel">
+      <h2>مقارنة بين بطلين</h2>
+      <div class="compare-grid">
+        <div class="cmp-box">
+          <label for="cmpSelectA">البطل الأول</label>
+          <select class="field" id="cmpSelectA"></select>
+        </div>
+        <div class="cmp-box">
+          <label for="cmpSelectB">البطل الثاني</label>
+          <select class="field" id="cmpSelectB"></select>
+        </div>
+      </div>
+    </div>
+    <div id="compareResult"></div>
+  </section>
+
+  <!-- 5. إضافة / إدارة -->
+  <section class="view" id="view-add">
+    <div class="panel">
+      <h2>إضافة بطل جديد</h2>
+      <input class="field" id="addName" type="text" placeholder="الاسم بالإنجليزية (مثال: Sora)">
+      <input class="field" id="addAr" type="text" placeholder="الاسم بالعربية (مثال: سورا)">
+      <select class="field" id="addRole">
+        <option value="Fighter">Fighter (محارب)</option>
+        <option value="Tank">Tank (تانك)</option>
+        <option value="Assassin">Assassin (سفاح)</option>
+        <option value="Mage">Mage (ساحر)</option>
+        <option value="Marksman">Marksman (رامي)</option>
+        <option value="Support">Support (دعم)</option>
+      </select>
+      <select class="field" id="addLane">
+        <option value="Exp">Exp Lane</option>
+        <option value="Gold">Gold Lane</option>
+        <option value="Mid">Mid Lane</option>
+        <option value="Jungle">Jungle</option>
+        <option value="Roam">Roam</option>
+      </select>
+      <select class="field" id="addDiff">
+        <option value="Easy">Easy (سهل)</option>
+        <option value="Medium">Medium (متوسط)</option>
+        <option value="Hard">Hard (صعب)</option>
+      </select>
+      <input class="field" id="addCounters" type="text" placeholder="الكاونترات (مفصولة بفاصلة)">
+      <input class="field" id="addCounterItems" type="text" placeholder="آيتمات ضده (مفصولة بفاصلة)">
+      <input class="field" id="addBuild" type="text" placeholder="البناء - 6 آيتمات (مفصولة بفاصلة)">
+      <button class="btn-primary" id="saveHeroBtn" type="button">حفظ البطل</button>
+    </div>
+    <div class="panel">
+      <h2>إدارة البيانات</h2>
+      <p style="margin:0 0 10px;color:var(--muted);font-size:13px;">تُحفظ تعديلاتك تلقائياً على جهازك. يمكنك استعادة قاعدة البيانات الافتراضية في أي وقت.</p>
+      <button class="btn-danger" id="resetDataBtn" type="button" style="width:100%;">استعادة الـ 133 بطل الافتراضيين</button>
+    </div>
+  </section>
+</main>
+
+<!-- نافذة تفاصيل البطل / التعديل -->
+<div class="modal-backdrop" id="heroModal">
+  <div class="modal" id="heroModalBody"></div>
+</div>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" data-tab="heroes" type="button"><span class="ico">⚔️</span><span>الأبطال</span></button>
+  <button class="nav-btn" data-tab="counter" type="button"><span class="ico">🛡️</span><span>كاونتر</span></button>
+  <button class="nav-btn" data-tab="draft" type="button"><span class="ico">🎯</span><span>درافت</span></button>
+  <button class="nav-btn" data-tab="compare" type="button"><span class="ico">⚖️</span><span>مقارنة</span></button>
+  <button class="nav-btn" data-tab="add" type="button"><span class="ico">➕</span><span>إضافة</span></button>
+</nav>
+
+<script>
+const DEFAULT_HEROES = [{"name": "Aamon", "ar": "آمون", "role": "Assassin", "lane": "Jungle", "difficulty": "Medium", "counters": ["Eudora", "Saber", "Kaja", "Khufra"], "counter_items": ["Radiant Armor", "Athena's Shield", "Winter Crown"], "build": ["Arcane Boots", "Sky Piercer", "Feather of Heaven", "Genius Wand", "Holy Crystal", "Divine Glaive"]}, {"name": "Akai", "ar": "أكاي", "role": "Tank", "lane": "Roam / Jungle", "difficulty": "Medium", "counters": ["Diggie", "Valir", "Karrie", "X.Borg"], "counter_items": ["Demon Hunter Sword", "Malefic Roar", "Glowing Wand"], "build": ["Tough Boots", "Dominance Ice", "Athena's Shield", "Antique Cuirass", "Guardian Helmet", "Immortality"]}, {"name": "Aldous", "ar": "ألدوس", "role": "Fighter", "lane": "Exp", "difficulty": "Easy", "counters": ["Chou", "Minsitthar", "Melissa", "Benedetta"], "counter_items": ["Winter Crown", "Wind of Nature", "Antique Cuirass"], "build": ["Tough Boots", "Malefic Roar", "Endless Battle", "Thunder Belt", "Brute Force Breastplate", "Immortality"]}, {"name": "Alice", "ar": "أليس", "role": "Tank / Mage", "lane": "Exp / Jungle", "difficulty": "Medium", "counters": ["Baxia", "Dyrroth", "Karrie", "Valir"], "counter_items": ["Dominance Ice", "Sea Halberd", "Glowing Wand"], "build": ["Demon Boots", "Clock of Destiny", "Dominance Ice", "Winter Crown", "Oracle", "Immortality"]}, {"name": "Alpha", "ar": "ألفا", "role": "Fighter", "lane": "Jungle / Exp", "difficulty": "Easy", "counters": ["Baxia", "Valir", "Karrie", "Dyrroth"], "counter_items": ["Dominance Ice", "Sea Halberd", "Glowing Wand"], "build": ["Tough Boots", "War Axe", "Queen's Wings", "Hunter Strike", "Oracle", "Immortality"]}, {"name": "Alucard", "ar": "ألوكارد", "role": "Fighter / Assassin", "lane": "Jungle", "difficulty": "Easy", "counters": ["Khufra", "Minsitthar", "Saber", "Baxia"], "counter_items": ["Dominance Ice", "Sea Halberd", "Antique Cuirass"], "build": ["Tough Boots", "War Axe", "Endless Battle", "Blade of Despair", "Malefic Roar", "Queen's Wings"]}, {"name": "Angela", "ar": "أنجيلا", "role": "Support", "lane": "Roam", "difficulty": "Easy", "counters": ["Baxia", "Ling", "Franco", "Natalia"], "counter_items": ["Dominance Ice", "Sea Halberd", "Glowing Wand"], "build": ["Magic Boots", "Flask of the Oasis", "Fleeting Time", "Glowing Wand", "Ice Queen Wand", "Immortality"]}, {"name": "Argus", "ar": "أرجوس", "role": "Fighter", "lane": "Exp", "difficulty": "Easy", "counters": ["Valir", "Franco", "Kaja", "Akai"], "counter_items": ["Dominance Ice", "Wind of Nature", "Winter Crown"], "build": ["Swift Boots", "Corrosion Scythe", "Demon Hunter Sword", "Golden Staff", "Sea Halberd", "Malefic Roar"]}, {"name": "Arlott", "ar": "أرلوت", "role": "Fighter / Assassin", "lane": "Exp", "difficulty": "Medium", "counters": ["Minsitthar", "Phoveus", "Khufra", "Thamuz"], "counter_items": ["Dominance Ice", "Antique Cuirass", "Radiant Armor"], "build": ["Tough Boots", "Thunder Belt", "Hunter Strike", "Sea Halberd", "Oracle", "Immortality"]}, {"name": "Atlas", "ar": "أطلس", "role": "Tank", "lane": "Roam", "difficulty": "Medium", "counters": ["Diggie", "Valir", "Chou", "Purify Spell"], "counter_items": ["Demon Hunter Sword", "Malefic Roar", "Divine Glaive"], "build": ["Tough Boots", "Dominance Ice", "Athena's Shield", "Antique Cuirass", "Fleeting Time", "Immortality"]}, {"name": "Aulus", "ar": "أولوس", "role": "Fighter", "lane": "Jungle / Exp", "difficulty": "Easy", "counters": ["Dyrroth", "Valir", "Khufra", "Baxia"], "counter_items": ["Dominance Ice", "Blade Armor", "Antique Cuirass"], "build": ["Tough Boots", "War Axe", "Windtalker", "Haas's Claws", "Berserker's Fury", "Malefic Roar"]}, {"name": "Aurora", "ar": "أورورا", "role": "Mage", "lane": "Mid", "difficulty": "Easy", "counters": ["Lancelot", "Diggie", "Kagura", "Chou"], "counter_items": ["Athena's Shield", "Tough Boots", "Winter Crown"], "build": ["Arcane Boots", "Enchanted Talisman", "Glowing Wand", "Holy Crystal", "Divine Glaive", "Blood Wings"]}, {"name": "Badang", "ar": "بادانج", "role": "Fighter", "lane": "Exp / Roam", "difficulty": "Easy", "counters": ["Diggie", "Chou", "Valir", "Benedetta"], "counter_items": ["Antique Cuirass", "Wind of Nature", "Winter Crown"], "build": ["Tough Boots", "Thunder Belt", "Demon Hunter Sword", "Golden Staff", "Sea Halberd", "Immortality"]}, {"name": "Balmond", "ar": "بالموند", "role": "Fighter", "lane": "Jungle / Exp", "difficulty": "Easy", "counters": ["Dyrroth", "Karrie", "Valir", "X.Borg"], "counter_items": ["Sea Halberd", "Glowing Wand", "Dominance Ice"], "build": ["Tough Boots", "War Axe", "Queen's Wings", "Cursed Helmet", "Brute Force Breastplate", "Immortality"]}, {"name": "Bane", "ar": "بين", "role": "Fighter / Mage", "lane": "Jungle / Exp", "difficulty": "Easy", "counters": ["Chou", "Dyrroth", "Yu Zhong", "Ling"], "counter_items": ["Dominance Ice", "Athena's Shield", "Antique Cuirass"], "build": ["Magic Boots", "War Axe", "Hunter Strike", "Malefic Roar", "Blade of Despair", "Immortality"]}, {"name": "Barats", "ar": "باراتس", "role": "Tank / Fighter", "lane": "Jungle / Exp", "difficulty": "Easy", "counters": ["Karrie", "Valir", "X.Borg", "Dyrroth"], "counter_items": ["Demon Hunter Sword", "Wishing Lantern", "Sea Halberd"], "build": ["Tough Boots", "War Axe", "Thunder Belt", "Guardian Helmet", "Athena's Shield", "Immortality"]}, {"name": "Baxia", "ar": "باكسيا", "role": "Tank", "lane": "Jungle / Roam", "difficulty": "Easy", "counters": ["Karrie", "X.Borg", "Valir", "Diggie"], "counter_items": ["Demon Hunter Sword", "Malefic Roar", "Wishing Lantern"], "build": ["Tough Boots", "Cursed Helmet", "Glowing Wand", "Dominance Ice", "Athena's Shield", "Immortality"]}, {"name": "Beatrix", "ar": "بياتريكس", "role": "Marksman", "lane": "Gold", "difficulty": "Hard", "counters": ["Natalia", "Saber", "Hayabusa", "Kaja"], "counter_items": ["Blade Armor", "Dominance Ice", "Antique Cuirass"], "build": ["Swift Boots", "Blade of Despair", "Hunter Strike", "Malefic Gun", "Wind of Nature", "Immortality"]}, {"name": "Belerick", "ar": "بيليريك", "role": "Tank", "lane": "Roam / Exp", "difficulty": "Easy", "counters": ["Karrie", "X.Borg", "Valir", "Dyrroth"], "counter_items": ["Wishing Lantern", "Glowing Wand", "Sea Halberd"], "build": ["Tough Boots", "Dominance Ice", "Blade Armor", "Athena's Shield", "Guardian Helmet", "Immortality"]}, {"name": "Benedetta", "ar": "بينيديتا", "role": "Assassin / Fighter", "lane": "Exp / Jungle", "difficulty": "Hard", "counters": ["Khufra", "Minsitthar", "Phoveus", "Kaja"], "counter_items": ["Antique Cuirass", "Dominance Ice", "Winter Crown"], "build": ["Tough Boots", "Hunter Strike", "Blade of the Heptaseas", "Malefic Roar", "Queen's Wings", "Immortality"]}, {"name": "Brody", "ar": "برودي", "role": "Marksman", "lane": "Gold", "difficulty": "Medium", "counters": ["Hayabusa", "Saber", "Natalia", "Irithel"], "counter_items": ["Antique Cuirass", "Dominance Ice", "Wind of Nature"], "build": ["Warrior Boots", "Blade of the Heptaseas", "Malefic Gun", "Blade of Despair", "Wind of Nature", "Immortality"]}, {"name": "Bruno", "ar": "برونو", "role": "Marksman", "lane": "Gold", "difficulty": "Easy", "counters": ["Belerick", "Saber", "Hayabusa", "Lolita"], "counter_items": ["Blade Armor", "Dominance Ice", "Wind of Nature"], "build": ["Swift Boots", "Haas's Claws", "Berserker's Fury", "Malefic Gun", "Wind of Nature", "Rose Gold Meteor"]}, {"name": "Carmilla", "ar": "كارميلا", "role": "Support / Tank", "lane": "Roam", "difficulty": "Easy", "counters": ["Diggie", "Valir", "Baxia", "Karrie"], "counter_items": ["Dominance Ice", "Sea Halberd", "Glowing Wand"], "build": ["Tough Boots", "Dominance Ice", "Athena's Shield", "Oracle", "Antique Cuirass", "Immortality"]}, {"name": "Cecilion", "ar": "سيسيليون", "role": "Mage", "lane": "Mid", "difficulty": "Easy", "counters": ["Ling", "Fanny", "Lancelot", "Helcurt"], "counter_items": ["Athena's Shield", "Radiant Armor", "Tough Boots"], "build": ["Demon Boots", "Clock of Destiny", "Lightning Truncheon", "Glowing Wand", "Divine Glaive", "Blood Wings"]}, {"name": "Chang'e", "ar": "تشانغ إي", "role": "Mage", "lane": "Mid", "difficulty": "Easy", "counters": ["Lolita", "Baxia", "Ling", "Fanny"], "counter_items": ["Radiant Armor", "Athena's Shield", "Oracle"], "build": ["Magic Boots", "Enchanted Talisman", "Ice Queen Wand", "Glowing Wand", "Wishing Lantern", "Divine Glaive"]}, {"name": "Chip", "ar": "تشيب", "role": "Support / Tank", "lane": "Roam", "difficulty": "Medium", "counters": ["Khufra", "Tigreal", "Atlas", "Diggie"], "counter_items": ["Dominance Ice", "Sea Halberd", "Glowing Wand"], "build": ["Tough Boots", "Thunder Belt", "Dominance Ice", "Athena's Shield", "Oracle", "Immortality"]}, {"name": "Chou", "ar": "تشو", "role": "Fighter", "lane": "Exp / Roam", "difficulty": "Hard", "counters": ["Minsitthar", "Phoveus", "Paquito", "Dyrroth"], "counter_items": ["Antique Cuirass", "Twilight Armor", "Winter Crown"], "build": ["Rapid Boots", "Blade of the Heptaseas", "Hunter Strike", "Malefic Roar", "Blade of Despair", "Immortality"]}, {"name": "Cici", "ar": "سيسي", "role": "Fighter", "lane": "Exp", "difficulty": "Easy", "counters": ["X.Borg", "Dyrroth", "Phoveus", "Kaja"], "counter_items": ["Dominance Ice", "Sea Halberd", "Antique Cuirass"], "build": ["Tough Boots", "War Axe", "Brute Force Breastplate", "Hunter Strike", "Oracle", "Immortality"]}, {"name": "Claude", "ar": "كلود", "role": "Marksman", "lane": "Gold", "difficulty": "Hard", "counters": ["Belerick", "Lesley", "Saber", "Kaja"], "counter_items": ["Blade Armor", "Dominance Ice", "Antique Cuirass"], "build": ["Tough Boots", "Demon Hunter Sword", "Golden Staff", "Corrosion Scythe", "Malefic Gun", "Wind of Nature"]}, {"name": "Clint", "ar": "كلينت", "role": "Marksman", "lane": "Gold", "difficulty": "Easy", "counters": ["Brody", "Irithel", "Saber", "Hayabusa"], "counter_items": ["Antique Cuirass", "Dominance Ice", "Wind of Nature"], "build": ["Warrior Boots", "Endless Battle", "Blade of Despair", "Malefic Gun", "Berserker's Fury", "Wind of Nature"]}, {"name": "Cyclops", "ar": "سايكلوبس", "role": "Mage", "lane": "Mid / Jungle", "difficulty": "Easy", "counters": ["Ling", "Lancelot", "Lolita", "Kagura"], "counter_items": ["Radiant Armor", "Athena's Shield", "Tough Boots"], "build": ["Magic Boots", "Enchanted Talisman", "Concentrated Energy", "Glowing Wand", "Divine Glaive", "Holy Crystal"]}, {"name": "Diggie", "ar": "ديجي", "role": "Support", "lane": "Roam", "difficulty": "Medium", "counters": ["Natalia", "Saber", "Helcurt", "Ling"], "counter_items": ["Athena's Shield", "Radiant Armor", "Tough Boots"], "build": ["Magic Boots", "Enchanted Talisman", "Fleeting Time", "Flask of the Oasis", "Glowing Wand", "Immortality"]}, {"name": "Dyrroth", "ar": "ديروث", "role": "Fighter", "lane": "Exp / Jungle", "difficulty": "Easy", "counters": ["Guinevere", "Chou", "Yu Zhong", "Argus"], "counter_items": ["Dominance Ice", "Antique Cuirass", "Wind of Nature"], "build": ["Tough Boots", "War Axe", "Hunter Strike", "Blade of the Heptaseas", "Queen's Wings", "Immortality"]}, {"name": "Edith", "ar": "إديث", "role": "Tank / Marksman", "lane": "Exp / Roam", "difficulty": "Medium", "counters": ["Diggie", "Kaja", "Dyrroth", "Karrie"], "counter_items": ["Dominance Ice", "Radiant Armor", "Wind of Nature"], "build": ["Tough Boots", "Thunder Belt", "Dominance Ice", "Athena's Shield", "Feather of Heaven", "Immortality"]}, {"name": "Esmeralda", "ar": "إزميرالدا", "role": "Tank / Mage", "lane": "Exp", "difficulty": "Medium", "counters": ["Dyrroth", "Baxia", "Karrie", "Thamuz"], "counter_items": ["Dominance Ice", "Sea Halberd", "Glowing Wand"], "build": ["Tough Boots", "Enchanted Talisman", "Dominance Ice", "Oracle", "Brute Force Breastplate", "Immortality"]}, {"name": "Estes", "ar": "إيستس", "role": "Support", "lane": "Roam", "difficulty": "Easy", "counters": ["Baxia", "Luo Yi", "Atlas", "Carmilla"], "counter_items": ["Dominance Ice", "Sea Halberd", "Glowing Wand"], "build": ["Magic Boots", "Flask of the Oasis", "Enchanted Talisman", "Dominance Ice", "Oracle", "Immortality"]}, {"name": "Eudora", "ar": "يودورا", "role": "Mage", "lane": "Mid", "difficulty": "Easy", "counters": ["Kagura", "Lancelot", "Benedetta", "Athena's Shield"], "counter_items": ["Athena's Shield", "Winter Crown", "Tough Boots"], "build": ["Arcane Boots", "Genius Wand", "Lightning Truncheon", "Holy Crystal", "Divine Glaive", "Blood Wings"]}, {"name": "Fanny", "ar": "فاني", "role": "Assassin", "lane": "Jungle", "difficulty": "Hard", "counters": ["Khufra", "Kaja", "Franco", "Saber"], "counter_items": ["Antique Cuirass", "Winter Crown", "Wind of Nature"], "build": ["Tough Boots", "Blade of the Heptaseas", "Hunter Strike", "Malefic Roar", "Rose Gold Meteor", "Immortality"]}, {"name": "Faramis", "ar": "فاراميس", "role": "Support / Mage", "lane": "Mid / Roam", "difficulty": "Medium", "counters": ["Valentina", "Baxia", "Yin", "Luo Yi"], "counter_items": ["Glowing Wand", "Dominance Ice", "Athena's Shield"], "build": ["Magic Boots", "Enchanted Talisman", "Glowing Wand", "Fleeting Time", "Wishing Lantern", "Immortality"]}, {"name": "Floryn", "ar": "فلورين", "role": "Support", "lane": "Roam", "difficulty": "Easy", "counters": ["Baxia", "Natalia", "Saber", "Ling"], "counter_items": ["Dominance Ice", "Sea Halberd", "Glowing Wand"], "build": ["Magic Boots", "Flask of the Oasis", "Fleeting Time", "Glowing Wand", "Oracle", "Immortality"]}, {"name": "Franco", "ar": "فرانكو", "role": "Tank", "lane": "Roam", "difficulty": "Medium", "counters": ["Diggie", "Akai", "Atlas", "Valir"], "counter_items": ["Demon Hunter Sword", "Malefic Roar", "Divine Glaive"], "build": ["Rapid Boots", "Dominance Ice", "Athena's Shield", "Antique Cuirass", "Thunder Belt", "Immortality"]}, {"name": "Fredrinn", "ar": "فريدرين", "role": "Tank / Fighter", "lane": "Jungle", "difficulty": "Medium", "counters": ["Karrie", "X.Borg", "Valir", "Dyrroth"], "counter_items": ["Demon Hunter Sword", "Glowing Wand", "Sea Halberd"], "build": ["Tough Boots", "Cursed Helmet", "Thunder Belt", "Oracle", "Athena's Shield", "Immortality"]}, {"name": "Freya", "ar": "فريا", "role": "Fighter", "lane": "Exp / Jungle", "difficulty": "Medium", "counters": ["Esmeralda", "Khufra", "Minsitthar", "Phoveus"], "counter_items": ["Dominance Ice", "Blade Armor", "Antique Cuirass"], "build": ["Tough Boots", "War Axe", "Blade of Despair", "Endless Battle", "Rose Gold Meteor", "Immortality"]}, {"name": "Gatotkaca", "ar": "غاتوتكاتشا", "role": "Tank / Fighter", "lane": "Roam / Exp", "difficulty": "Easy", "counters": ["Karrie", "Dyrroth", "X.Borg", "Valir"], "counter_items": ["Wishing Lantern", "Sea Halberd", "Glowing Wand"], "build": ["Tough Boots", "Thunder Belt", "Dominance Ice", "Concentrated Energy", "Oracle", "Immortality"]}, {"name": "Gloo", "ar": "غلو", "role": "Tank", "lane": "Roam / Exp", "difficulty": "Medium", "counters": ["Faramis", "Vexana", "Alpha", "Baxia"], "counter_items": ["Glowing Wand", "Sea Halberd", "Dominance Ice"], "build": ["Tough Boots", "Cursed Helmet", "Glowing Wand", "Dominance Ice", "Oracle", "Immortality"]}, {"name": "Gord", "ar": "غورد", "role": "Mage", "lane": "Mid", "difficulty": "Easy", "counters": ["Fanny", "Ling", "Helcurt", "Hayabusa"], "counter_items": ["Radiant Armor", "Athena's Shield", "Winter Crown"], "build": ["Arcane Boots", "Enchanted Talisman", "Ice Queen Wand", "Glowing Wand", "Wishing Lantern", "Divine Glaive"]}, {"name": "Granger", "ar": "غرانجر", "role": "Marksman", "lane": "Gold / Jungle", "difficulty": "Easy", "counters": ["Lolita", "Saber", "Natalia", "Hayabusa"], "counter_items": ["Antique Cuirass", "Dominance Ice", "Wind of Nature"], "build": ["Tough Boots", "Sky Piercer", "Hunter Strike", "Malefic Gun", "Blade of Despair", "Rose Gold Meteor"]}, {"name": "Grock", "ar": "غروك", "role": "Tank / Fighter", "lane": "Roam", "difficulty": "Medium", "counters": ["Karrie", "X.Borg", "Dyrroth", "Valir"], "counter_items": ["Demon Hunter Sword", "Wishing Lantern", "Divine Glaive"], "build": ["Rapid Boots", "Dominance Ice", "Athena's Shield", "Antique Cuirass", "Blade of Despair", "Immortality"]}, {"name": "Guinevere", "ar": "غوينيفير", "role": "Fighter", "lane": "Exp", "difficulty": "Medium", "counters": ["Diggie", "Chou", "Wanwan", "Helcurt"], "counter_items": ["Radiant Armor", "Athena's Shield", "Winter Crown"], "build": ["Arcane Boots", "Concentrated Energy", "Wishing Lantern", "Holy Crystal", "Divine Glaive", "Immortality"]}, {"name": "Gusion", "ar": "غوسيون", "role": "Assassin", "lane": "Jungle / Mid", "difficulty": "Hard", "counters": ["Khufra", "Saber", "Kaja", "Minsitthar"], "counter_items": ["Athena's Shield", "Radiant Armor", "Winter Crown"], "build": ["Arcane Boots", "Genius Wand", "Lightning Truncheon", "Holy Crystal", "Divine Glaive", "Wishing Lantern"]}, {"name": "Hanabi", "ar": "هانابي", "role": "Marksman", "lane": "Gold", "difficulty": "Easy", "counters": ["Esmeralda", "Saber", "Hayabusa", "Ling"], "counter_items": ["Dominance Ice", "Blade Armor", "Antique Cuirass"], "build": ["Swift Boots", "Corrosion Scythe", "Demon Hunter Sword", "Golden Staff", "Malefic Gun", "Wind of Nature"]}, {"name": "Hanzo", "ar": "هانزو", "role": "Assassin", "lane": "Jungle", "difficulty": "Medium", "counters": ["Ling", "Natalia", "Helcurt", "Fanny"], "counter_items": ["Wind of Nature", "Winter Crown", "Antique Cuirass"], "build": ["Swift Boots", "Corrosion Scythe", "Demon Hunter Sword", "Golden Staff", "Malefic Roar", "Sea Halberd"]}, {"name": "Harith", "ar": "هاريث", "role": "Mage", "lane": "Gold / Mid", "difficulty": "Hard", "counters": ["Minsitthar", "Phoveus", "Khufra", "Esmeralda"], "counter_items": ["Dominance Ice", "Radiant Armor", "Glowing Wand"], "build": ["Magic Boots", "Starlium Scythe", "Feather of Heaven", "Concentrated Energy", "Holy Crystal", "Blood Wings"]}, {"name": "Harley", "ar": "هارلي", "role": "Assassin / Mage", "lane": "Jungle / Mid", "difficulty": "Medium", "counters": ["Hayabusa", "Lolita", "Kaja", "Saber"], "counter_items": ["Radiant Armor", "Athena's Shield", "Winter Crown"], "build": ["Arcane Boots", "Genius Wand", "Sky Piercer", "Holy Crystal", "Divine Glaive", "Blood Wings"]}, {"name": "Hayabusa", "ar": "هايابوسا", "role": "Assassin", "lane": "Jungle", "difficulty": "Hard", "counters": ["Saber", "Khufra", "Kaja", "Minsitthar"], "counter_items": ["Wind of Nature", "Winter Crown", "Antique Cuirass"], "build": ["Swift Boots", "Hunter Strike", "Sky Piercer", "Blade of the Heptaseas", "Malefic Roar", "Blade of Despair"]}, {"name": "Helcurt", "ar": "هيلكرت", "role": "Assassin", "lane": "Jungle / Roam", "difficulty": "Medium", "counters": ["Hylos", "Saber", "Kaja", "Diggie"], "counter_items": ["Antique Cuirass", "Wind of Nature", "Winter Crown"], "build": ["Rapid Boots", "Blade of the Heptaseas", "Hunter Strike", "Malefic Roar", "Sky Piercer", "Blade of Despair"]}, {"name": "Hilda", "ar": "هيلدا", "role": "Fighter / Tank", "lane": "Roam / Exp", "difficulty": "Easy", "counters": ["Valir", "Karrie", "X.Borg", "Dyrroth"], "counter_items": ["Dominance Ice", "Sea Halberd", "Glowing Wand"], "build": ["Rapid Boots", "Thunder Belt", "Dominance Ice", "Oracle", "Athena's Shield", "Immortality"]}, {"name": "Hirara", "ar": "هيرارا", "role": "Assassin", "lane": "Jungle", "difficulty": "Hard", "counters": ["Khufra", "Saber", "Minsitthar", "Kaja"], "counter_items": ["Antique Cuirass", "Winter Crown", "Wind of Nature"], "build": ["Tough Boots", "Hunter Strike", "Blade of the Heptaseas", "Sky Piercer", "Malefic Roar", "Immortality"]}, {"name": "Hylos", "ar": "هايلوس", "role": "Tank", "lane": "Roam / Jungle", "difficulty": "Easy", "counters": ["Karrie", "Valir", "X.Borg", "Baxia"], "counter_items": ["Demon Hunter Sword", "Wishing Lantern", "Glowing Wand"], "build": ["Tough Boots", "Clock of Destiny", "Thunder Belt", "Dominance Ice", "Athena's Shield", "Guardian Helmet"]}, {"name": "Irithel", "ar": "إيريثيل", "role": "Marksman", "lane": "Gold", "difficulty": "Easy", "counters": ["Belerick", "Saber", "Hayabusa", "Natalia"], "counter_items": ["Blade Armor", "Dominance Ice", "Wind of Nature"], "build": ["Swift Boots", "Windtalker", "Haas's Claws", "Berserker's Fury", "Malefic Gun", "Wind of Nature"]}, {"name": "Ixia", "ar": "إكسيا", "role": "Marksman", "lane": "Gold", "difficulty": "Easy", "counters": ["Ling", "Fanny", "Hayabusa", "Chou"], "counter_items": ["Blade Armor", "Dominance Ice", "Wind of Nature"], "build": ["Swift Boots", "Corrosion Scythe", "Demon Hunter Sword", "Malefic Gun", "Sea Halberd", "Wind of Nature"]}, {"name": "Jawhead", "ar": "جوهيد", "role": "Fighter", "lane": "Exp / Roam", "difficulty": "Medium", "counters": ["Diggie", "Valir", "Kagura", "Chou"], "counter_items": ["Antique Cuirass", "Dominance Ice", "Winter Crown"], "build": ["Tough Boots", "Hunter Strike", "Blade of the Heptaseas", "Malefic Roar", "Brute Force Breastplate", "Immortality"]}, {"name": "Johnson", "ar": "جونسون", "role": "Tank / Support", "lane": "Roam", "difficulty": "Medium", "counters": ["Diggie", "Akai", "Grock", "Karrie"], "counter_items": ["Malefic Roar", "Divine Glaive", "Athena's Shield"], "build": ["Tough Boots", "Dominance Ice", "Blade Armor", "Athena's Shield", "Fleeting Time", "Immortality"]}, {"name": "Joy", "ar": "جوي", "role": "Assassin", "lane": "Jungle / Exp", "difficulty": "Hard", "counters": ["Phoveus", "Minsitthar", "Kaja", "Franco"], "counter_items": ["Radiant Armor", "Athena's Shield", "Winter Crown"], "build": ["Arcane Boots", "Genius Wand", "Concentrated Energy", "Holy Crystal", "Divine Glaive", "Wishing Lantern"]}, {"name": "Julian", "ar": "جوليان", "role": "Assassin / Fighter", "lane": "Jungle / Exp", "difficulty": "Medium", "counters": ["Saber", "Minsitthar", "Khufra", "Kaja"], "counter_items": ["Radiant Armor", "Athena's Shield", "Winter Crown"], "build": ["Arcane Boots", "Feather of Heaven", "Concentrated Energy", "Holy Crystal", "Divine Glaive", "Immortality"]}, {"name": "Kadita", "ar": "كاديتا", "role": "Mage / Assassin", "lane": "Mid", "difficulty": "Medium", "counters": ["Diggie", "Lancelot", "Benedetta", "Kaja"], "counter_items": ["Athena's Shield", "Winter Crown", "Tough Boots"], "build": ["Arcane Boots", "Genius Wand", "Lightning Truncheon", "Holy Crystal", "Divine Glaive", "Blood Wings"]}, {"name": "Kagura", "ar": "كاغورا", "role": "Mage", "lane": "Mid", "difficulty": "Hard", "counters": ["Gusion", "Khufra", "Franco", "Kaja"], "counter_items": ["Athena's Shield", "Radiant Armor", "Winter Crown"], "build": ["Arcane Boots", "Lightning Truncheon", "Genius Wand", "Holy Crystal", "Divine Glaive", "Blood Wings"]}, {"name": "Kaja", "ar": "كاجا", "role": "Support", "lane": "Roam", "difficulty": "Easy", "counters": ["Diggie", "Akai", "Valir", "Khufra"], "counter_items": ["Athena's Shield", "Dominance Ice", "Winter Crown"], "build": ["Tough Boots", "Fleeting Time", "Dominance Ice", "Athena's Shield", "Antique Cuirass", "Immortality"]}, {"name": "Kalea", "ar": "كاليا", "role": "Support / Fighter", "lane": "Roam", "difficulty": "Medium", "counters": ["Diggie", "Valir", "Minsitthar", "Baxia"], "counter_items": ["Dominance Ice", "Sea Halberd", "Antique Cuirass"], "build": ["Tough Boots", "Thunder Belt", "Flask of the Oasis", "Dominance Ice", "Oracle", "Immortality"]}, {"name": "Karina", "ar": "كارينا", "role": "Assassin", "lane": "Jungle", "difficulty": "Easy", "counters": ["Kaja", "Khufra", "Franco", "Eudora"], "counter_items": ["Athena's Shield", "Radiant Armor", "Winter Crown"], "build": ["Arcane Boots", "Starlium Scythe", "Sky Piercer", "Holy Crystal", "Divine Glaive", "Immortality"]}, {"name": "Karrie", "ar": "كاري", "role": "Marksman", "lane": "Gold", "difficulty": "Medium", "counters": ["Lesley", "Clint", "Saber", "Natalia"], "counter_items": ["Dominance Ice", "Blade Armor", "Wind of Nature"], "build": ["Swift Boots", "Corrosion Scythe", "Golden Staff", "Demon Hunter Sword", "Wind of Nature", "Thunder Belt"]}, {"name": "Khaleed", "ar": "خالد", "role": "Fighter", "lane": "Exp / Roam", "difficulty": "Easy", "counters": ["Chou", "Guinevere", "Dyrroth", "Minsitthar"], "counter_items": ["Dominance Ice", "Sea Halberd", "Antique Cuirass"], "build": ["Tough Boots", "Thunder Belt", "Hunter Strike", "Malefic Roar", "Oracle", "Immortality"]}, {"name": "Khufra", "ar": "خوفرا", "role": "Tank", "lane": "Roam", "difficulty": "Medium", "counters": ["Diggie", "Valir", "Akai", "Karrie"], "counter_items": ["Demon Hunter Sword", "Malefic Roar", "Divine Glaive"], "build": ["Tough Boots", "Dominance Ice", "Athena's Shield", "Antique Cuirass", "Guardian Helmet", "Immortality"]}, {"name": "Kimmy", "ar": "كيمي", "role": "Marksman / Mage", "lane": "Mid / Gold", "difficulty": "Medium", "counters": ["Lolita", "Lancelot", "Hayabusa", "Radiant Armor"], "counter_items": ["Radiant Armor", "Athena's Shield", "Blade Armor"], "build": ["Arcane Boots", "Ice Queen Wand", "Glowing Wand", "Wishing Lantern", "Genius Wand", "Divine Glaive"]}, {"name": "Lancelot", "ar": "لانسلوت", "role": "Assassin", "lane": "Jungle", "difficulty": "Hard", "counters": ["Khufra", "Minsitthar", "Phoveus", "Chou"], "counter_items": ["Antique Cuirass", "Wind of Nature", "Winter Crown"], "build": ["Tough Boots", "War Axe", "Hunter Strike", "Endless Battle", "Malefic Roar", "Blade of Despair"]}, {"name": "Lapu-Lapu", "ar": "لابو لابو", "role": "Fighter", "lane": "Exp", "difficulty": "Medium", "counters": ["Yu Zhong", "Esmeralda", "Dyrroth", "X.Borg"], "counter_items": ["Dominance Ice", "Antique Cuirass", "Sea Halberd"], "build": ["Tough Boots", "War Axe", "Hunter Strike", "Queen's Wings", "Oracle", "Immortality"]}, {"name": "Layla", "ar": "ليلى", "role": "Marksman", "lane": "Gold", "difficulty": "Easy", "counters": ["Natalia", "Saber", "Hayabusa", "Fanny"], "counter_items": ["Blade Armor", "Dominance Ice", "Antique Cuirass"], "build": ["Swift Boots", "Windtalker", "Haas's Claws", "Berserker's Fury", "Malefic Gun", "Wind of Nature"]}, {"name": "Leomord", "ar": "ليومورد", "role": "Fighter", "lane": "Jungle", "difficulty": "Medium", "counters": ["Khufra", "Valir", "Minsitthar", "Franco"], "counter_items": ["Dominance Ice", "Antique Cuirass", "Wind of Nature"], "build": ["Tough Boots", "Hunter Strike", "War Axe", "Blade of Despair", "Malefic Roar", "Immortality"]}, {"name": "Lesley", "ar": "ليسلي", "role": "Marksman / Assassin", "lane": "Gold", "difficulty": "Easy", "counters": ["Natalia", "Helcurt", "Hayabusa", "Saber"], "counter_items": ["Blade Armor", "Twilight Armor", "Winter Crown"], "build": ["Swift Boots", "Berserker's Fury", "Endless Battle", "Blade of Despair", "Blade of Despair", "Wind of Nature"]}, {"name": "Ling", "ar": "لينغ", "role": "Assassin", "lane": "Jungle", "difficulty": "Hard", "counters": ["Khufra", "Kaja", "Saber", "Minsitthar"], "counter_items": ["Antique Cuirass", "Wind of Nature", "Winter Crown"], "build": ["Tough Boots", "Haas's Claws", "Berserker's Fury", "Endless Battle", "Malefic Roar", "Blade of Despair"]}, {"name": "Lolita", "ar": "لوليتا", "role": "Support / Tank", "lane": "Roam", "difficulty": "Medium", "counters": ["Diggie", "Valir", "Chou", "Dyrroth"], "counter_items": ["Malefic Roar", "Divine Glaive", "Glowing Wand"], "build": ["Tough Boots", "Flask of the Oasis", "Dominance Ice", "Athena's Shield", "Antique Cuirass", "Immortality"]}, {"name": "Lukas", "ar": "لوكاس", "role": "Fighter", "lane": "Exp / Jungle", "difficulty": "Medium", "counters": ["Cici", "X.Borg", "Dyrroth", "Karrie"], "counter_items": ["Dominance Ice", "Sea Halberd", "Antique Cuirass"], "build": ["Tough Boots", "War Axe", "Queen's Wings", "Hunter Strike", "Oracle", "Immortality"]}, {"name": "Lunox", "ar": "لونوكس", "role": "Mage", "lane": "Mid", "difficulty": "Hard", "counters": ["Kaja", "Franco", "Saber", "Chou"], "counter_items": ["Athena's Shield", "Radiant Armor", "Winter Crown"], "build": ["Arcane Boots", "Sky Piercer", "Genius Wand", "Holy Crystal", "Divine Glaive", "Wishing Lantern"]}, {"name": "Luo Yi", "ar": "لو يي", "role": "Mage", "lane": "Mid", "difficulty": "Medium", "counters": ["Kagura", "Lancelot", "Ling", "Diggie"], "counter_items": ["Athena's Shield", "Tough Boots", "Radiant Armor"], "build": ["Arcane Boots", "Enchanted Talisman", "Glowing Wand", "Wishing Lantern", "Holy Crystal", "Divine Glaive"]}, {"name": "Lylia", "ar": "ليليا", "role": "Mage", "lane": "Mid", "difficulty": "Medium", "counters": ["Kaja", "Franco", "Saber", "Helcurt"], "counter_items": ["Radiant Armor", "Athena's Shield", "Winter Crown"], "build": ["Magic Boots", "Enchanted Talisman", "Ice Queen Wand", "Glowing Wand", "Wishing Lantern", "Divine Glaive"]}, {"name": "Marcel", "ar": "مارسيل", "role": "Support", "lane": "Roam", "difficulty": "Medium", "counters": ["Diggie", "Natalia", "Saber", "Helcurt"], "counter_items": ["Dominance Ice", "Sea Halberd", "Athena's Shield"], "build": ["Magic Boots", "Flask of the Oasis", "Fleeting Time", "Dominance Ice", "Oracle", "Immortality"]}, {"name": "Martis", "ar": "مارتيس", "role": "Fighter", "lane": "Jungle / Exp", "difficulty": "Easy", "counters": ["Phoveus", "Kaja", "Franco", "Khufra"], "counter_items": ["Dominance Ice", "Antique Cuirass", "Winter Crown"], "build": ["Tough Boots", "Hunter Strike", "War Axe", "Malefic Roar", "Sky Piercer", "Immortality"]}, {"name": "Masha", "ar": "ماشا", "role": "Fighter / Tank", "lane": "Exp / Roam", "difficulty": "Medium", "counters": ["Baxia", "Valir", "Dyrroth", "Karrie"], "counter_items": ["Dominance Ice", "Sea Halberd", "Blade Armor"], "build": ["Swift Boots", "Blade of the Heptaseas", "Thunder Belt", "Sea Halberd", "Blade of Despair", "Malefic Roar"]}, {"name": "Mathilda", "ar": "ماتيلدا", "role": "Support / Assassin", "lane": "Roam", "difficulty": "Medium", "counters": ["Minsitthar", "Phoveus", "Khufra", "Franco"], "counter_items": ["Athena's Shield", "Dominance Ice", "Glowing Wand"], "build": ["Magic Boots", "Flask of the Oasis", "Enchanted Talisman", "Dominance Ice", "Oracle", "Immortality"]}, {"name": "Melissa", "ar": "ميليسا", "role": "Marksman", "lane": "Gold", "difficulty": "Medium", "counters": ["Belerick", "Pharsa", "Gord", "Lesley"], "counter_items": ["Blade Armor", "Dominance Ice", "Winter Crown"], "build": ["Swift Boots", "Corrosion Scythe", "Demon Hunter Sword", "Golden Staff", "Malefic Gun", "Wind of Nature"]}, {"name": "Minotaur", "ar": "مينوتور", "role": "Tank / Support", "lane": "Roam", "difficulty": "Easy", "counters": ["Diggie", "Valir", "Baxia", "Karrie"], "counter_items": ["Dominance Ice", "Sea Halberd", "Glowing Wand"], "build": ["Tough Boots", "Flask of the Oasis", "Dominance Ice", "Athena's Shield", "Antique Cuirass", "Immortality"]}, {"name": "Minsitthar", "ar": "مينسيثار", "role": "Fighter", "lane": "Exp / Roam", "difficulty": "Easy", "counters": ["Valir", "Diggie", "Akai", "Dyrroth"], "counter_items": ["Antique Cuirass", "Dominance Ice", "Winter Crown"], "build": ["Tough Boots", "Thunder Belt", "Corrosion Scythe", "Golden Staff", "Sea Halberd", "Immortality"]}, {"name": "Miya", "ar": "ميا", "role": "Marksman", "lane": "Gold", "difficulty": "Easy", "counters": ["Belerick", "Saber", "Natalia", "Gatotkaca"], "counter_items": ["Blade Armor", "Dominance Ice", "Wind of Nature"], "build": ["Swift Boots", "Windtalker", "Haas's Claws", "Berserker's Fury", "Malefic Gun", "Wind of Nature"]}, {"name": "Moskov", "ar": "موسكوف", "role": "Marksman", "lane": "Gold", "difficulty": "Medium", "counters": ["Belerick", "Khufra", "Minsitthar", "Saber"], "counter_items": ["Blade Armor", "Dominance Ice", "Wind of Nature"], "build": ["Swift Boots", "Corrosion Scythe", "Demon Hunter Sword", "Golden Staff", "Malefic Gun", "Wind of Nature"]}, {"name": "Nana", "ar": "نانا", "role": "Mage", "lane": "Mid", "difficulty": "Easy", "counters": ["Ling", "Hayabusa", "Fanny", "Lancelot"], "counter_items": ["Athena's Shield", "Tough Boots", "Winter Crown"], "build": ["Arcane Boots", "Lightning Truncheon", "Glowing Wand", "Holy Crystal", "Divine Glaive", "Blood Wings"]}, {"name": "Natalia", "ar": "ناتاليا", "role": "Assassin", "lane": "Roam / Jungle", "difficulty": "Hard", "counters": ["Rafaela", "Aldous", "Hylos", "Saber"], "counter_items": ["Blade Armor", "Antique Cuirass", "Wind of Nature"], "build": ["Rapid Boots", "Blade of the Heptaseas", "Hunter Strike", "Malefic Roar", "Blade of Despair", "Immortality"]}, {"name": "Natan", "ar": "ناثان", "role": "Marksman", "lane": "Gold", "difficulty": "Medium", "counters": ["Lolita", "Belerick", "Saber", "Hayabusa"], "counter_items": ["Radiant Armor", "Athena's Shield", "Blade Armor"], "build": ["Arcane Boots", "Feather of Heaven", "Starlium Scythe", "Holy Crystal", "Divine Glaive", "Wind of Nature"]}, {"name": "Nolan", "ar": "نولان", "role": "Assassin", "lane": "Jungle", "difficulty": "Medium", "counters": ["Khufra", "Minsitthar", "Phoveus", "Kaja"], "counter_items": ["Antique Cuirass", "Wind of Nature", "Winter Crown"], "build": ["Tough Boots", "Hunter Strike", "Blade of the Heptaseas", "Malefic Roar", "Sky Piercer", "Blade of Despair"]}, {"name": "Novaria", "ar": "نوفاريا", "role": "Mage", "lane": "Mid", "difficulty": "Medium", "counters": ["Fanny", "Ling", "Natalia", "Helcurt"], "counter_items": ["Athena's Shield", "Radiant Armor", "Immortality"], "build": ["Magic Boots", "Enchanted Talisman", "Lightning Truncheon", "Glowing Wand", "Divine Glaive", "Blood Wings"]}, {"name": "Obsidia", "ar": "أوبسيديا", "role": "Marksman", "lane": "Gold", "difficulty": "Medium", "counters": ["Saber", "Hayabusa", "Natalia", "Khufra"], "counter_items": ["Blade Armor", "Dominance Ice", "Wind of Nature"], "build": ["Swift Boots", "Corrosion Scythe", "Demon Hunter Sword", "Golden Staff", "Malefic Gun", "Wind of Nature"]}, {"name": "Odette", "ar": "أوديت", "role": "Mage", "lane": "Mid", "difficulty": "Easy", "counters": ["Chou", "Akai", "Franco", "Kaja"], "counter_items": ["Athena's Shield", "Radiant Armor", "Winter Crown"], "build": ["Arcane Boots", "Genius Wand", "Glowing Wand", "Holy Crystal", "Divine Glaive", "Winter Crown"]}, {"name": "Paquito", "ar": "باكيتو", "role": "Fighter / Assassin", "lane": "Exp / Jungle", "difficulty": "Hard", "counters": ["Phoveus", "Khufra", "Minsitthar", "Dyrroth"], "counter_items": ["Antique Cuirass", "Dominance Ice", "Wind of Nature"], "build": ["Tough Boots", "Hunter Strike", "Blade of the Heptaseas", "Malefic Roar", "Queen's Wings", "Immortality"]}, {"name": "Pharsa", "ar": "فارسا", "role": "Mage", "lane": "Mid", "difficulty": "Easy", "counters": ["Ling", "Fanny", "Helcurt", "Hayabusa"], "counter_items": ["Athena's Shield", "Radiant Armor", "Winter Crown"], "build": ["Arcane Boots", "Lightning Truncheon", "Glowing Wand", "Holy Crystal", "Divine Glaive", "Blood Wings"]}, {"name": "Phoveus", "ar": "فوفيوس", "role": "Fighter", "lane": "Exp", "difficulty": "Easy", "counters": ["Esmeralda", "Karrie", "X.Borg", "Dyrroth"], "counter_items": ["Dominance Ice", "Sea Halberd", "Radiant Armor"], "build": ["Tough Boots", "War Axe", "Thunder Belt", "Queen's Wings", "Oracle", "Immortality"]}, {"name": "Popol and Kupa", "ar": "بوبول وكوبا", "role": "Marksman", "lane": "Gold / Jungle", "difficulty": "Medium", "counters": ["Natalia", "Hayabusa", "Lancelot", "Pharsa"], "counter_items": ["Blade Armor", "Dominance Ice", "Antique Cuirass"], "build": ["Swift Boots", "Windtalker", "Blade of Despair", "Malefic Gun", "Sea Halberd", "Wind of Nature"]}, {"name": "Rafaela", "ar": "رافائيلا", "role": "Support", "lane": "Roam", "difficulty": "Easy", "counters": ["Baxia", "Saber", "Natalia", "Hayabusa"], "counter_items": ["Dominance Ice", "Sea Halberd", "Glowing Wand"], "build": ["Magic Boots", "Flask of the Oasis", "Enchanted Talisman", "Dominance Ice", "Oracle", "Immortality"]}, {"name": "Roger", "ar": "روجر", "role": "Fighter / Marksman", "lane": "Jungle / Gold", "difficulty": "Medium", "counters": ["Khufra", "Saber", "Kaja", "Belerick"], "counter_items": ["Antique Cuirass", "Dominance Ice", "Wind of Nature"], "build": ["Tough Boots", "Windtalker", "Endless Battle", "Malefic Roar", "Blade of Despair", "Rose Gold Meteor"]}, {"name": "Ruby", "ar": "روبي", "role": "Fighter", "lane": "Exp / Roam", "difficulty": "Medium", "counters": ["Baxia", "Dyrroth", "Phoveus", "Valir"], "counter_items": ["Dominance Ice", "Sea Halberd", "Glowing Wand"], "build": ["Tough Boots", "War Axe", "Queen's Wings", "Endless Battle", "Oracle", "Immortality"]}, {"name": "Saber", "ar": "سيبر", "role": "Assassin", "lane": "Jungle / Roam", "difficulty": "Easy", "counters": ["Diggie", "Argus", "Purify Spell", "Khufra"], "counter_items": ["Antique Cuirass", "Wind of Nature", "Winter Crown"], "build": ["Magic Boots", "Blade of the Heptaseas", "Hunter Strike", "Malefic Roar", "Sky Piercer", "Blade of Despair"]}, {"name": "Selena", "ar": "سيلينا", "role": "Assassin / Mage", "lane": "Mid / Roam", "difficulty": "Hard", "counters": ["Diggie", "Kagura", "Khufra", "Lancelot"], "counter_items": ["Athena's Shield", "Radiant Armor", "Tough Boots"], "build": ["Arcane Boots", "Sky Piercer", "Starlium Scythe", "Lightning Truncheon", "Divine Glaive", "Holy Crystal"]}, {"name": "Silvanna", "ar": "سيلفانا", "role": "Fighter", "lane": "Exp", "difficulty": "Easy", "counters": ["Diggie", "Chou", "Wanwan", "Valir"], "counter_items": ["Radiant Armor", "Athena's Shield", "Winter Crown"], "build": ["Arcane Boots", "Feather of Heaven", "Concentrated Energy", "Wishing Lantern", "Genius Wand", "Immortality"]}, {"name": "Sora", "ar": "سورا", "role": "Fighter / Assassin", "lane": "Exp", "difficulty": "Medium", "counters": ["Khufra", "Minsitthar", "Phoveus", "Kaja"], "counter_items": ["Antique Cuirass", "Dominance Ice", "Wind of Nature"], "build": ["Tough Boots", "Hunter Strike", "War Axe", "Malefic Roar", "Blade of Despair", "Immortality"]}, {"name": "Sun", "ar": "سون", "role": "Fighter", "lane": "Exp / Jungle", "difficulty": "Easy", "counters": ["X.Borg", "Ruby", "Paquito", "Alpha"], "counter_items": ["Dominance Ice", "Blade Armor", "Antique Cuirass"], "build": ["Swift Boots", "Corrosion Scythe", "Demon Hunter Sword", "Golden Staff", "Sea Halberd", "Malefic Roar"]}, {"name": "Suyou", "ar": "سويو", "role": "Assassin / Fighter", "lane": "Jungle", "difficulty": "Hard", "counters": ["Khufra", "Phoveus", "Minsitthar", "Kaja"], "counter_items": ["Antique Cuirass", "Dominance Ice", "Winter Crown"], "build": ["Tough Boots", "Hunter Strike", "War Axe", "Malefic Roar", "Blade of Despair", "Immortality"]}, {"name": "Terizla", "ar": "تيريزلا", "role": "Fighter / Tank", "lane": "Exp", "difficulty": "Easy", "counters": ["Karrie", "X.Borg", "Valir", "Diggie"], "counter_items": ["Dominance Ice", "Sea Halberd", "Glowing Wand"], "build": ["Tough Boots", "War Axe", "Queen's Wings", "Oracle", "Brute Force Breastplate", "Immortality"]}, {"name": "Thamuz", "ar": "ثاموز", "role": "Fighter", "lane": "Exp / Jungle", "difficulty": "Easy", "counters": ["Baxia", "Valir", "X.Borg", "Karrie"], "counter_items": ["Dominance Ice", "Sea Halberd", "Glowing Wand"], "build": ["Tough Boots", "Corrosion Scythe", "Golden Staff", "War Axe", "Oracle", "Immortality"]}, {"name": "Tigreal", "ar": "تايغريل", "role": "Tank", "lane": "Roam", "difficulty": "Easy", "counters": ["Diggie", "Valir", "Akai", "Chou"], "counter_items": ["Demon Hunter Sword", "Malefic Roar", "Divine Glaive"], "build": ["Tough Boots", "Dominance Ice", "Athena's Shield", "Antique Cuirass", "Thunder Belt", "Immortality"]}, {"name": "Uranus", "ar": "أورانوس", "role": "Tank", "lane": "Exp", "difficulty": "Easy", "counters": ["Baxia", "Esmeralda", "Dyrroth", "Karrie"], "counter_items": ["Dominance Ice", "Sea Halberd", "Glowing Wand"], "build": ["Tough Boots", "Enchanted Talisman", "Dominance Ice", "Oracle", "Athena's Shield", "Immortality"]}, {"name": "Vale", "ar": "فيل", "role": "Mage", "lane": "Mid", "difficulty": "Easy", "counters": ["Kagura", "Lancelot", "Diggie", "Benedetta"], "counter_items": ["Athena's Shield", "Tough Boots", "Winter Crown"], "build": ["Arcane Boots", "Lightning Truncheon", "Glowing Wand", "Holy Crystal", "Divine Glaive", "Blood Wings"]}, {"name": "Valentina", "ar": "فالنتينا", "role": "Mage", "lane": "Mid", "difficulty": "Hard", "counters": ["Baxia", "Valir", "Ling", "Kaja"], "counter_items": ["Radiant Armor", "Athena's Shield", "Dominance Ice"], "build": ["Magic Boots", "Enchanted Talisman", "Glowing Wand", "Wishing Lantern", "Divine Glaive", "Blood Wings"]}, {"name": "Valir", "ar": "فالير", "role": "Mage", "lane": "Mid / Roam", "difficulty": "Easy", "counters": ["Kagura", "Ling", "Fanny", "Lancelot"], "counter_items": ["Radiant Armor", "Athena's Shield", "Tough Boots"], "build": ["Magic Boots", "Ice Queen Wand", "Glowing Wand", "Wishing Lantern", "Immortality", "Winter Crown"]}, {"name": "Vexana", "ar": "فيكسانا", "role": "Mage", "lane": "Mid", "difficulty": "Easy", "counters": ["Ling", "Fanny", "Hayabusa", "Helcurt"], "counter_items": ["Athena's Shield", "Tough Boots", "Radiant Armor"], "build": ["Magic Boots", "Enchanted Talisman", "Glowing Wand", "Wishing Lantern", "Lightning Truncheon", "Divine Glaive"]}, {"name": "Wanwan", "ar": "وان وان", "role": "Marksman", "lane": "Gold", "difficulty": "Hard", "counters": ["Phoveus", "Khufra", "Minsitthar", "Natalia"], "counter_items": ["Winter Crown", "Wind of Nature", "Dominance Ice"], "build": ["Swift Boots", "Corrosion Scythe", "Demon Hunter Sword", "Malefic Gun", "Sea Halberd", "Wind of Nature"]}, {"name": "X.Borg", "ar": "إكس بورغ", "role": "Fighter", "lane": "Exp", "difficulty": "Medium", "counters": ["Kimmy", "Esmeralda", "Dyrroth", "Cici"], "counter_items": ["Antique Cuirass", "Brute Force Breastplate", "Immortality"], "build": ["Tough Boots", "War Axe", "Ice Queen Wand", "Glowing Wand", "Brute Force Breastplate", "Immortality"]}, {"name": "Xavier", "ar": "كزافييه", "role": "Mage", "lane": "Mid", "difficulty": "Medium", "counters": ["Ling", "Fanny", "Helcurt", "Hayabusa"], "counter_items": ["Athena's Shield", "Radiant Armor", "Tough Boots"], "build": ["Magic Boots", "Enchanted Talisman", "Lightning Truncheon", "Glowing Wand", "Wishing Lantern", "Divine Glaive"]}, {"name": "Yi Sun-shin", "ar": "يي سون شين", "role": "Assassin / Marksman", "lane": "Jungle", "difficulty": "Hard", "counters": ["Natalia", "Helcurt", "Lancelot", "Saber"], "counter_items": ["Antique Cuirass", "Wind of Nature", "Blade Armor"], "build": ["Swift Boots", "War Axe", "Endless Battle", "Malefic Roar", "Blade of Despair", "Rose Gold Meteor"]}, {"name": "Yin", "ar": "يين", "role": "Fighter / Assassin", "lane": "Jungle / Exp", "difficulty": "Medium", "counters": ["Argus", "Wanwan", "Diggie", "Akai"], "counter_items": ["Winter Crown", "Wind of Nature", "Antique Cuirass"], "build": ["Tough Boots", "Hunter Strike", "Blade of the Heptaseas", "Malefic Roar", "Blade of Despair", "Immortality"]}, {"name": "Yu Zhong", "ar": "يو تشونغ", "role": "Fighter", "lane": "Exp", "difficulty": "Hard", "counters": ["Dyrroth", "Baxia", "Cici", "X.Borg"], "counter_items": ["Dominance Ice", "Sea Halberd", "Glowing Wand"], "build": ["Tough Boots", "War Axe", "Hunter Strike", "Queen's Wings", "Oracle", "Immortality"]}, {"name": "Yve", "ar": "إيف", "role": "Mage", "lane": "Mid", "difficulty": "Medium", "counters": ["Fanny", "Ling", "Chou", "Kaja"], "counter_items": ["Radiant Armor", "Athena's Shield", "Tough Boots"], "build": ["Magic Boots", "Enchanted Talisman", "Ice Queen Wand", "Glowing Wand", "Wishing Lantern", "Divine Glaive"]}, {"name": "Zetian", "ar": "زيتيان", "role": "Mage", "lane": "Mid", "difficulty": "Medium", "counters": ["Ling", "Fanny", "Helcurt", "Lancelot"], "counter_items": ["Athena's Shield", "Radiant Armor", "Winter Crown"], "build": ["Magic Boots", "Enchanted Talisman", "Glowing Wand", "Wishing Lantern", "Holy Crystal", "Divine Glaive"]}, {"name": "Zhask", "ar": "زاسك", "role": "Mage", "lane": "Mid", "difficulty": "Medium", "counters": ["Esmeralda", "Pharsa", "Gord", "Claude"], "counter_items": ["Radiant Armor", "Athena's Shield", "Oracle"], "build": ["Swift Boots", "Feather of Heaven", "Glowing Wand", "Wishing Lantern", "Holy Crystal", "Divine Glaive"]}, {"name": "Zhuxin", "ar": "تشو شين", "role": "Mage", "lane": "Mid", "difficulty": "Medium", "counters": ["Diggie", "Fanny", "Ling", "Kagura"], "counter_items": ["Radiant Armor", "Athena's Shield", "Tough Boots"], "build": ["Demon Boots", "Clock of Destiny", "Glowing Wand", "Wishing Lantern", "Ice Queen Wand", "Winter Crown"]}, {"name": "Zilong", "ar": "زيلونغ", "role": "Fighter / Assassin", "lane": "Exp", "difficulty": "Easy", "counters": ["Belerick", "Gatotkaca", "Saber", "Khufra"], "counter_items": ["Blade Armor", "Dominance Ice", "Wind of Nature"], "build": ["Rapid Boots", "Windtalker", "Berserker's Fury", "Great Dragon Spear", "Malefic Roar", "Blade of Despair"]}];
+const STORAGE_KEY = "mlbb_smart_assistant_v1";
+
+const ROLES = [
+  { key: "All", label: "الكل" },
+  { key: "Tank", label: "تانك" },
+  { key: "Fighter", label: "محارب" },
+  { key: "Assassin", label: "سفاح" },
+  { key: "Mage", label: "ساحر" },
+  { key: "Marksman", label: "رامي" },
+  { key: "Support", label: "دعم" },
+];
+
+let heroes = loadHeroes();
+let activeRole = "All";
+let draftEnemies = [];
+
+function loadHeroes() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length) return parsed;
+    }
+  } catch (e) {}
+  return DEFAULT_HEROES.map(h => ({ ...h, counters: [...h.counters], counter_items: [...h.counter_items], build: [...h.build] }));
+}
+
+function saveHeroes() {
+  heroes.sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(heroes));
+  } catch (e) {}
+  document.getElementById("headerCount").textContent = `${heroes.length} بطل — جاهز بدون إنترنت`;
+}
+
+function norm(s) {
+  return String(s || "")
+    .trim().toLowerCase()
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ة/g, "ه")
+    .replace(/ى/g, "ي")
+    .replace(/ؤ/g, "و")
+    .replace(/ئ/g, "ي");
+}
+
+function esc(s) {
+  return String(s || "").replace(/[&<>"']/g, m => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[m]));
+}
+
+function matchHero(h, q) {
+  const nq = norm(q);
+  if (!nq) return true;
+  return norm(h.name).includes(nq) || norm(h.ar).includes(nq);
+}
+
+function byName(name) {
+  return heroes.find(h => h.name.toLowerCase() === String(name || "").toLowerCase());
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+/* --- التبويبات --- */
+document.querySelectorAll(".nav-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const tab = btn.dataset.tab;
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b === btn));
+    document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === `view-${tab}`));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+});
+
+/* --- عرض الأبطال --- */
+function renderRoleChips() {
+  const box = document.getElementById("roleChips");
+  box.innerHTML = ROLES.map(r =>
+    `<button type="button" class="chip ${activeRole === r.key ? "active" : ""}" data-role="${r.key}">${r.label}</button>`
+  ).join("");
+  box.querySelectorAll(".chip").forEach(ch => {
+    ch.addEventListener("click", () => {
+      activeRole = ch.dataset.role;
+      renderRoleChips();
+      renderHeroes();
+    });
+  });
+}
+
+function renderHeroes() {
+  const q = document.getElementById("heroSearch").value;
+  const filtered = heroes.filter(h =>
+    (activeRole === "All" || h.role.toLowerCase().includes(activeRole.toLowerCase())) &&
+    matchHero(h, q)
+  );
+  document.getElementById("filteredCount").textContent = `${filtered.length} بطل`;
+  const grid = document.getElementById("heroGrid");
+  if (!filtered.length) {
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1;">لا يوجد بطل مطابق للبحث.</div>`;
+    return;
+  }
+  grid.innerHTML = filtered.map(h => `
+    <button type="button" class="hero-card" data-name="${esc(h.name)}">
+      <div class="hero-ar">${esc(h.ar || h.name)}</div>
+      <div class="hero-en">${esc(h.name)}</div>
+      <div class="meta-row">
+        <span class="badge">${esc(h.role)}</span>
+        <span class="badge diff-${esc(h.difficulty)}">${esc(h.difficulty)}</span>
+      </div>
+    </button>
+  `).join("");
+  grid.querySelectorAll(".hero-card").forEach(card => {
+    card.addEventListener("click", () => openHeroModal(card.dataset.name));
+  });
+}
+
+/* --- نافذة البطل --- */
+function openHeroModal(name, editMode = false) {
+  const h = byName(name);
+  if (!h) return;
+  const modal = document.getElementById("heroModal");
+  const body = document.getElementById("heroModalBody");
+
+  if (!editMode) {
+    const countersHtml = (h.counters || []).length
+      ? h.counters.map(c => {
+          const found = byName(c);
+          return found
+            ? `<button type="button" class="item-chip danger" data-jump="${esc(found.name)}" style="cursor:pointer;">${esc(found.name)} (${esc(found.ar)})</button>`
+            : `<span class="item-chip danger">${esc(c)}</span>`;
+        }).join("")
+      : `<span class="muted">غير محدد</span>`;
+
+    body.innerHTML = `
+      <div class="modal-head">
+        <div>
+          <h2>${esc(h.ar || h.name)}</h2>
+          <div style="color:var(--muted);font-size:13px;direction:ltr;text-align:right;">${esc(h.name)} • ${esc(h.lane)}</div>
+        </div>
+        <button type="button" class="close-btn" id="closeModalBtn">×</button>
+      </div>
+      <div class="meta-row" style="margin-bottom:14px;">
+        <span class="badge">${esc(h.role)}</span>
+        <span class="badge diff-${esc(h.difficulty)}">${esc(h.difficulty)}</span>
+      </div>
+      <div class="panel" style="background:var(--surface-2);">
+        <h3>الكاونترات ضد ${esc(h.ar || h.name)}</h3>
+        <div class="items-list">${countersHtml}</div>
+        <h3>آيتمات مضادة له</h3>
+        <div class="items-list">${(h.counter_items || []).map(i => `<span class="item-chip">${esc(i)}</span>`).join("") || "-"}</div>
+        <h3>البناء المقترح (Build)</h3>
+        <div class="items-list">${(h.build || []).map((i, idx) => `<span class="item-chip gold">${idx + 1}. ${esc(i)}</span>`).join("") || "-"}</div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:12px;">
+        <button type="button" class="btn-primary" id="editHeroBtn" style="flex:1;">تعديل البناء / الكاونتر</button>
+        <button type="button" class="btn-danger" id="deleteHeroBtn">حذف</button>
+      </div>
+    `;
+    body.querySelectorAll("[data-jump]").forEach(btn => {
+      btn.addEventListener("click", () => openHeroModal(btn.dataset.jump));
+    });
+    document.getElementById("editHeroBtn").addEventListener("click", () => openHeroModal(h.name, true));
+    document.getElementById("deleteHeroBtn").addEventListener("click", () => {
+      heroes = heroes.filter(x => x.name !== h.name);
+      draftEnemies = draftEnemies.filter(x => x !== h.name);
+      saveHeroes();
+      refreshAll();
+      modal.classList.remove("open");
+      showToast(`تم حذف ${h.name}`);
+    });
+  } else {
+    body.innerHTML = `
+      <div class="modal-head">
+        <h2>تعديل ${esc(h.ar || h.name)}</h2>
+        <button type="button" class="close-btn" id="closeModalBtn">×</button>
+      </div>
+      <label style="font-size:12px;color:var(--muted);">الكاونترات (مفصولة بفاصلة)</label>
+      <input class="field" id="edCounters" value="${esc((h.counters || []).join(", "))}">
+      <label style="font-size:12px;color:var(--muted);">آيتمات ضده (مفصولة بفاصلة)</label>
+      <input class="field" id="edItems" value="${esc((h.counter_items || []).join(", "))}">
+      <label style="font-size:12px;color:var(--muted);">البناء - 6 آيتمات (مفصولة بفاصلة)</label>
+      <input class="field" id="edBuild" value="${esc((h.build || []).join(", "))}">
+      <button type="button" class="btn-primary" id="saveEditBtn">حفظ التعديلات</button>
+    `;
+    document.getElementById("saveEditBtn").addEventListener("click", () => {
+      const splitList = id => document.getElementById(id).value.replace(/،/g, ",").split(",").map(s => s.trim()).filter(Boolean);
+      h.counters = splitList("edCounters");
+      h.counter_items = splitList("edItems");
+      h.build = splitList("edBuild");
+      saveHeroes();
+      refreshAll();
+      openHeroModal(h.name, false);
+      showToast("تم حفظ التعديلات");
+    });
+  }
+
+  document.getElementById("closeModalBtn").addEventListener("click", () => modal.classList.remove("open"));
+  modal.classList.add("open");
+}
+
+document.getElementById("heroModal").addEventListener("click", e => {
+  if (e.target.id === "heroModal") e.target.classList.remove("open");
+});
+
+/* --- عشوائي --- */
+document.getElementById("randomBtn").addEventListener("click", () => {
+  const pool = heroes.filter(h => activeRole === "All" || h.role.toLowerCase().includes(activeRole.toLowerCase()));
+  if (!pool.length) return;
+  const pick = pool[Math.floor(Math.random() * pool.length)];
+  openHeroModal(pick.name);
+});
+
+/* --- كاونتر --- */
+function renderCounterSuggestions() {
+  const q = document.getElementById("counterSearch").value;
+  const box = document.getElementById("counterSuggestions");
+  if (!q.trim()) { box.innerHTML = ""; return; }
+  const list = heroes.filter(h => matchHero(h, q)).slice(0, 6);
+  box.innerHTML = list.map(h =>
+    `<button type="button" class="sug-btn" data-name="${esc(h.name)}"><span>${esc(h.ar || h.name)}</span><small>${esc(h.name)} • ${esc(h.role)}</small></button>`
+  ).join("") || `<div class="empty">لا توجد نتائج</div>`;
+  box.querySelectorAll(".sug-btn").forEach(b => {
+    b.addEventListener("click", () => {
+      showCounterResult(b.dataset.name);
+      box.innerHTML = "";
+    });
+  });
+}
+
+function showCounterResult(name) {
+  const h = byName(name);
+  if (!h) return;
+  const rows = (h.counters || []).map((c, idx) => {
+    const m = byName(c);
+    return `
+      <div class="rank-row" data-jump="${esc(m ? m.name : "")}">
+        <div>
+          <strong>${idx + 1}. ${esc(m ? (m.ar + " (" + m.name + ")") : c)}</strong>
+          <small>${esc(m ? (m.role + " • " + m.lane) : "كاونتر مقترح")}</small>
+        </div>
+        <span class="score-tag">Counter</span>
+      </div>`;
+  }).join("");
+
+  document.getElementById("counterResult").innerHTML = `
+    <div class="panel">
+      <h2>أفضل الكاونترات ضد ${esc(h.ar || h.name)} (${esc(h.name)})</h2>
+      ${rows || `<div class="empty">لا توجد كاونترات مسجلة</div>`}
+      <h3>الآيتمات المضادة المقترحة</h3>
+      <div class="items-list">${(h.counter_items || []).map(i => `<span class="item-chip gold">${esc(i)}</span>`).join("") || "-"}</div>
+    </div>`;
+  document.querySelectorAll("#counterResult [data-jump]").forEach(el => {
+    if (el.dataset.jump) el.addEventListener("click", () => openHeroModal(el.dataset.jump));
+  });
+}
+
+/* --- مساعد الدرافت --- */
+function renderDraftSuggestions() {
+  const q = document.getElementById("draftSearch").value;
+  const box = document.getElementById("draftSuggestions");
+  if (!q.trim() || draftEnemies.length >= 5) { box.innerHTML = ""; return; }
+  const list = heroes.filter(h => !draftEnemies.includes(h.name) && matchHero(h, q)).slice(0, 6);
+  box.innerHTML = list.map(h =>
+    `<button type="button" class="sug-btn" data-name="${esc(h.name)}"><span>${esc(h.ar || h.name)}</span><small>${esc(h.name)}</small></button>`
+  ).join("");
+  box.querySelectorAll(".sug-btn").forEach(b => {
+    b.addEventListener("click", () => {
+      if (draftEnemies.length < 5 && !draftEnemies.includes(b.dataset.name)) {
+        draftEnemies.push(b.dataset.name);
+        document.getElementById("draftSearch").value = "";
+        box.innerHTML = "";
+        renderDraft();
+      }
+    });
+  });
+}
+
+function renderDraft() {
+  const sel = document.getElementById("draftSelected");
+  sel.innerHTML = draftEnemies.map(n => {
+    const h = byName(n);
+    return `<span class="sel-pill">${esc(h ? h.ar : n)} <button type="button" data-rm="${esc(n)}">×</button></span>`;
+  }).join("") || `<span style="color:var(--muted);font-size:12px;">لم تُضف أبطال خصم بعد (0/5).</span>`;
+  sel.querySelectorAll("[data-rm]").forEach(b => {
+    b.addEventListener("click", () => {
+      draftEnemies = draftEnemies.filter(x => x !== b.dataset.rm);
+      renderDraft();
+    });
+  });
+
+  const res = document.getElementById("draftResult");
+  if (!draftEnemies.length) { res.innerHTML = ""; return; }
+
+  const enemySet = new Set(draftEnemies.map(n => n.toLowerCase()));
+  const cMap = {};
+  const iMap = {};
+  draftEnemies.forEach(en => {
+    const h = byName(en);
+    if (!h) return;
+    (h.counters || []).forEach(c => {
+      if (enemySet.has(c.toLowerCase())) return;
+      if (!cMap[c]) cMap[c] = [];
+      cMap[c].push(h.ar || h.name);
+    });
+    (h.counter_items || []).forEach(i => {
+      iMap[i] = (iMap[i] || 0) + 1;
+    });
+  });
+
+  const rankedC = Object.entries(cMap).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).slice(0, 8);
+  const rankedI = Object.entries(iMap).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 6);
+
+  res.innerHTML = `
+    <div class="panel">
+      <h2>أقوى الكاونترات ضد التشكيلة</h2>
+      ${rankedC.map(([cName, targets], idx) => {
+        const m = byName(cName);
+        return `
+          <div class="rank-row" data-jump="${esc(m ? m.name : "")}">
+            <div>
+              <strong>${idx + 1}. ${esc(m ? (m.ar + " (" + m.name + ")") : cName)}</strong>
+              <small>قوي ضد: ${esc(targets.join("، "))}</small>
+            </div>
+            <span class="score-tag">${targets.length}x</span>
+          </div>`;
+      }).join("")}
+      <h3>أهم الآيتمات المضادة</h3>
+      <div class="items-list">${rankedI.map(([item, cnt]) => `<span class="item-chip gold">${esc(item)} (${cnt}x)</span>`).join("")}</div>
+    </div>`;
+  res.querySelectorAll("[data-jump]").forEach(el => {
+    if (el.dataset.jump) el.addEventListener("click", () => openHeroModal(el.dataset.jump));
+  });
+}
+
+/* --- مقارنة --- */
+function populateCompareSelects() {
+  const a = document.getElementById("cmpSelectA");
+  const b = document.getElementById("cmpSelectB");
+  const prevA = a.value || "Guinevere";
+  const prevB = b.value || "Diggie";
+  const opts = heroes.map(h => `<option value="${esc(h.name)}">${esc(h.ar ? (h.ar + " (" + h.name + ")") : h.name)}</option>`).join("");
+  a.innerHTML = opts;
+  b.innerHTML = opts;
+  a.value = byName(prevA) ? prevA : heroes[0]?.name || "";
+  b.value = byName(prevB) ? prevB : heroes[1]?.name || "";
+  renderCompare();
+}
+
+function renderCompare() {
+  const h1 = byName(document.getElementById("cmpSelectA").value);
+  const h2 = byName(document.getElementById("cmpSelectB").value);
+  if (!h1 || !h2) return;
+  const h1Beats = (h2.counters || []).some(c => c.toLowerCase() === h1.name.toLowerCase());
+  const h2Beats = (h1.counters || []).some(c => c.toLowerCase() === h2.name.toLowerCase());
+  let verdict = "لا يوجد كاونتر مباشر مسجل بينهما";
+  if (h1Beats && !h2Beats) verdict = `${h1.ar || h1.name} يتفوق على ${h2.ar || h2.name}`;
+  else if (h2Beats && !h1Beats) verdict = `${h2.ar || h2.name} يتفوق على ${h1.ar || h1.name}`;
+  else if (h1Beats && h2Beats) verdict = "مواجهة متكافئة (كلاهما كاونتر للآخر)";
+
+  document.getElementById("compareResult").innerHTML = `
+    <div class="panel">
+      <h2>الأفضلية: ${esc(verdict)}</h2>
+      <div class="compare-grid">
+        <div class="cmp-box">
+          <strong>${esc(h1.ar || h1.name)}</strong>
+          <div style="color:var(--muted);font-size:12px;direction:ltr;text-align:right;margin-bottom:6px;">${esc(h1.name)}</div>
+          <div class="meta-row"><span class="badge">${esc(h1.role)}</span><span class="badge diff-${esc(h1.difficulty)}">${esc(h1.difficulty)}</span></div>
+          <h3>آيتمات ضده</h3>
+          <div class="items-list">${(h1.counter_items || []).map(i => `<span class="item-chip">${esc(i)}</span>`).join("")}</div>
+        </div>
+        <div class="cmp-box">
+          <strong>${esc(h2.ar || h2.name)}</strong>
+          <div style="color:var(--muted);font-size:12px;direction:ltr;text-align:right;margin-bottom:6px;">${esc(h2.name)}</div>
+          <div class="meta-row"><span class="badge">${esc(h2.role)}</span><span class="badge diff-${esc(h2.difficulty)}">${esc(h2.difficulty)}</span></div>
+          <h3>آيتمات ضده</h3>
+          <div class="items-list">${(h2.counter_items || []).map(i => `<span class="item-chip">${esc(i)}</span>`).join("")}</div>
+        </div>
+      </div>
+    </div>`;
+}
+
+/* --- إضافة واستعادة --- */
+document.getElementById("saveHeroBtn").addEventListener("click", () => {
+  const name = document.getElementById("addName").value.trim();
+  if (!name) { showToast("أدخل اسم البطل أولاً"); return; }
+  if (byName(name)) { showToast("البطل موجود بالفعل"); return; }
+  const split = id => document.getElementById(id).value.replace(/،/g, ",").split(",").map(s => s.trim()).filter(Boolean);
+  heroes.push({
+    name,
+    ar: document.getElementById("addAr").value.trim() || name,
+    role: document.getElementById("addRole").value,
+    lane: document.getElementById("addLane").value,
+    difficulty: document.getElementById("addDiff").value,
+    counters: split("addCounters"),
+    counter_items: split("addCounterItems"),
+    build: split("addBuild"),
+  });
+  saveHeroes();
+  refreshAll();
+  ["addName", "addAr", "addCounters", "addCounterItems", "addBuild"].forEach(id => document.getElementById(id).value = "");
+  showToast(`تمت إضافة ${name}`);
+});
+
+document.getElementById("resetDataBtn").addEventListener("click", () => {
+  heroes = DEFAULT_HEROES.map(h => ({ ...h, counters: [...h.counters], counter_items: [...h.counter_items], build: [...h.build] }));
+  draftEnemies = [];
+  saveHeroes();
+  refreshAll();
+  showToast("تمت استعادة الـ 133 بطل بنجاح");
+});
+
+/* --- الأحداث والتهيئة --- */
+document.getElementById("heroSearch").addEventListener("input", renderHeroes);
+document.getElementById("counterSearch").addEventListener("input", renderCounterSuggestions);
+document.getElementById("draftSearch").addEventListener("input", renderDraftSuggestions);
+document.getElementById("draftClearBtn").addEventListener("click", () => { draftEnemies = []; renderDraft(); });
+document.getElementById("cmpSelectA").addEventListener("change", renderCompare);
+document.getElementById("cmpSelectB").addEventListener("change", renderCompare);
+
+function refreshAll() {
+  renderRoleChips();
+  renderHeroes();
+  renderDraft();
+  populateCompareSelects();
+}
+
+document.getElementById("headerCount").textContent = `${heroes.length} بطل — جاهز بدون إنترنت`;
+refreshAll();
+</script>
+</body>
+</html>
